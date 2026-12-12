@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Save Guardian 🛡️</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🛡️%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#06060d;--bg2:#0b0b16;--card:#11111f;--card2:#171728;--line:#25253d;--text:#eceefb;--muted:#8d90b0;
+  --v:#7c5cff;--c:#35e0ff;--g:#22e6a8;--amber:#ffc24a;--red:#ff5c78;--r:18px;
+  --grad:linear-gradient(135deg,#7c5cff,#35e0ff);--gradg:linear-gradient(135deg,#22e6a8,#35e0ff);
+  --shadow:0 18px 40px -18px rgba(0,0,0,.8);
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:
+  radial-gradient(900px 520px at 88% -8%,rgba(124,92,255,.20),transparent 60%),
+  radial-gradient(800px 500px at 6% 108%,rgba(53,224,255,.12),transparent 60%),var(--bg);
+  color:var(--text);font-family:"Segoe UI","Noto Sans Arabic",Tahoma,system-ui,sans-serif;font-size:15px;line-height:1.5;display:flex;overflow:hidden}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+.num{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.path{direction:ltr;unicode-bidi:plaintext;text-align:left;font-family:Consolas,"Courier New",monospace;font-size:12.5px;color:var(--muted);word-break:break-all}
+:focus-visible{outline:2px solid var(--c);outline-offset:2px;border-radius:8px}
+aside{width:236px;flex:none;background:linear-gradient(180deg,var(--bg2),rgba(11,11,22,.55));border-inline-start:1px solid var(--line);display:flex;flex-direction:column;padding:18px 14px;gap:6px}
+.logo{display:flex;align-items:center;gap:11px;padding:4px 8px 18px}.logo svg{width:42px;height:42px;flex:none;filter:drop-shadow(0 6px 14px rgba(124,92,255,.5))}
+.logo b{display:block;font-size:18px}.logo small{color:var(--muted);font-size:12px}
+nav{display:flex;flex-direction:column;gap:4px}
+nav button{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;color:var(--muted);text-align:start;transition:.15s;position:relative}
+nav button:hover{background:var(--card);color:var(--text)}
+nav button.on{background:var(--card2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+nav button.on::before{content:"";position:absolute;inset-inline-start:-14px;top:10px;bottom:10px;width:4px;border-radius:4px;background:var(--grad)}
+nav .ico{font-size:18px;width:24px;text-align:center}
+nav .cnt{margin-inline-start:auto;font-size:12px;background:var(--amber);color:#201400;font-weight:800;border-radius:20px;padding:1px 8px}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.pill{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);padding:8px 12px;border-radius:12px;background:var(--card)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}.dot.ok{background:var(--g);box-shadow:0 0 8px var(--g)}.dot.bad{background:var(--red)}.dot.spin{background:var(--amber);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:16px 28px;border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+header h1{font-size:22px;white-space:nowrap}
+.search{flex:1;max-width:440px;margin-inline-start:auto;position:relative}
+.search input[type=text]{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 38px 9px 12px;outline:0}
+.search input[type=text]:focus{border-color:var(--v)}.search span{position:absolute;right:12px;top:8px;opacity:.6}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:12px;background:var(--card2);border:1px solid var(--line);transition:.15s;white-space:nowrap;font-weight:600}
+.btn:hover{border-color:var(--v);transform:translateY(-1px)}
+.btn.pri{background:var(--grad);color:#fff;border:0}.btn.pri:hover{filter:brightness(1.12)}
+.btn.sm{padding:6px 12px;font-size:13.5px;border-radius:10px}.btn.danger{color:var(--red)}.btn[disabled]{opacity:.45;pointer-events:none}
+#view{flex:1;overflow:auto;padding:24px 28px 60px}
+.sec{margin-bottom:30px}.sec>h2{font-size:18px;margin-bottom:14px;display:flex;align-items:center;gap:10px}.sec>h2 small{color:var(--muted);font-weight:400;font-size:13px}.sec>h2 .more{margin-inline-start:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.chip{padding:6px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);color:var(--muted);font-size:13.5px}.chip:hover{color:var(--text)}.chip.on{background:var(--grad);color:#fff;border-color:transparent;font-weight:700}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin-bottom:18px;box-shadow:var(--shadow)}
+.panel h3{font-size:16.5px;margin-bottom:4px}.panel p.sub{color:var(--muted);font-size:13.5px;margin-bottom:14px}
+.row2{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0}
+select,input[type=text],input[type=number]{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 11px;outline:0;color:var(--text)}select:focus,input:focus{border-color:var(--v)}
+input[type=checkbox]{accent-color:var(--v);width:17px;height:17px}
+.field{display:flex;flex-direction:column;gap:4px}.field small{color:var(--muted);font-size:12.5px}
+/* ---- hero ---- */
+.hero{position:relative;display:flex;align-items:center;gap:34px;padding:30px 34px;border-radius:26px;border:1px solid var(--line);margin-bottom:22px;overflow:hidden;
+  background:linear-gradient(135deg,rgba(124,92,255,.16),rgba(53,224,255,.07) 55%,rgba(17,17,31,.9));box-shadow:var(--shadow)}
+.hero::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 90deg,transparent,rgba(124,92,255,.10),transparent 30%);animation:spin 18s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero>*{position:relative}
+.ring{position:relative;width:190px;height:190px;flex:none}.ring svg{width:100%;height:100%;transform:rotate(-90deg);filter:drop-shadow(0 0 16px rgba(124,92,255,.45))}
+.ring .bgc{fill:none;stroke:#1e1e34;stroke-width:14}.ring .fg{fill:none;stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+.ring .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.ring .mid b{font-size:46px;line-height:1}.ring .mid small{color:var(--muted)}
+.hero h2{font-size:30px;line-height:1.25;margin-bottom:6px}.hero p{color:var(--muted);margin-bottom:18px;max-width:560px}
+.big{display:inline-flex;align-items:center;gap:12px;padding:15px 34px;border-radius:16px;font-size:19px;font-weight:800;color:#fff;background:var(--grad);box-shadow:0 10px 30px -8px rgba(124,92,255,.75);animation:glow 2.6s ease-in-out infinite;transition:.15s}
+.big:hover{transform:translateY(-2px) scale(1.02)}.big[disabled]{opacity:.5;animation:none;pointer-events:none}
+@keyframes glow{50%{box-shadow:0 10px 44px -4px rgba(53,224,255,.8)}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:24px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}.kpi small{color:var(--muted)}.kpi b{display:block;font-size:26px;margin-top:2px}
+.kpi.g b{color:var(--g)}.kpi.c b{color:var(--c)}.kpi.y b{color:var(--amber)}.kpi.v b{color:#a794ff}
+.banner{display:flex;align-items:center;gap:14px;border-radius:14px;padding:12px 16px;margin-bottom:16px;flex-wrap:wrap;border:1px solid}
+.banner.warn{background:rgba(255,194,74,.09);border-color:rgba(255,194,74,.35)}.banner.bad{background:rgba(255,92,120,.10);border-color:rgba(255,92,120,.4)}.banner.good{background:rgba(34,230,168,.09);border-color:rgba(34,230,168,.35)}.banner.info{background:rgba(124,92,255,.12);border-color:rgba(124,92,255,.4)}
+.bar0{height:10px;border-radius:10px;background:#1b1b30;overflow:hidden}.bar0 i{display:block;height:100%;background:var(--gradg);transition:width .3s}
+/* ---- cards ---- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow);transition:transform .18s,border-color .18s;content-visibility:auto;contain-intrinsic-size:280px 290px;position:relative}
+.card:hover{transform:translateY(-3px);border-color:#3a3a60}.card.sel{border-color:var(--v);box-shadow:0 0 0 1px var(--v),var(--shadow)}
+.card .img{position:relative;aspect-ratio:460/215;background:linear-gradient(135deg,#1c1b36,#10101f);display:grid;place-items:center;font-size:42px;color:#33335a}
+.card .img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:7px;flex:1}
+.card h3{font-size:15.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.tag{position:absolute;top:10px;inset-inline-start:10px;display:flex;gap:6px;z-index:2}.tick{position:absolute;top:10px;inset-inline-end:10px;z-index:3}
+.badge{padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700;background:rgba(6,6,13,.8);backdrop-filter:blur(6px);display:inline-flex;align-items:center;gap:6px}
+.b-safe{color:var(--g)}.b-stale{color:var(--amber)}.b-none{color:var(--red)}
+.acts{display:flex;gap:8px;margin-top:auto}.acts .btn{flex:1;justify-content:center}
+.empty{text-align:center;color:var(--muted);padding:46px 10px;background:var(--card);border:1px dashed var(--line);border-radius:16px}.empty big{display:block;font-size:46px;margin-bottom:8px}
+.row{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px;flex-wrap:wrap}
+.row .t{flex:1;min-width:220px}.row .t b{display:block}.gchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.gchip{font-size:12px;padding:2px 9px;border-radius:20px;background:var(--card2);color:var(--muted)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px dashed var(--line)}.sw:last-child{border:0}
+.tog{position:relative;width:44px;height:25px;flex:none}.tog input{position:absolute;opacity:0;inset:0;cursor:pointer;z-index:2;margin:0;width:100%;height:100%}
+.tog i{position:absolute;inset:0;background:#2a2a45;border-radius:20px;transition:.2s}.tog i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:.2s}
+.tog input:checked+i{background:var(--v)}.tog input:checked+i::after{inset-inline-start:22px}
+.seg{display:inline-flex;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:3px}.seg button{padding:6px 16px;border-radius:9px;color:var(--muted)}.seg button.on{background:var(--grad);color:#fff;font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(3,3,8,.75);backdrop-filter:blur(5px);display:grid;place-items:center;z-index:90;padding:20px}
+.modal>div{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;width:min(780px,100%);max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.item{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:flex-start}.item.blk{opacity:.55}
+#toasts{position:fixed;bottom:18px;inset-inline-start:18px;display:flex;flex-direction:column;gap:8px;z-index:99}
+.toast{background:var(--card2);border:1px solid var(--line);border-inline-start:4px solid var(--g);border-radius:12px;padding:11px 16px;box-shadow:var(--shadow);animation:in .25s}.toast.bad{border-inline-start-color:var(--red)}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+pre.log{background:var(--bg2);border-radius:10px;padding:12px;max-height:50vh;overflow:auto;font-size:12px;direction:ltr;text-align:left;white-space:pre-wrap}
+.skel{height:230px;border-radius:16px;background:linear-gradient(90deg,var(--card),var(--card2),var(--card));background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
+@media (max-width:900px){aside{width:72px;padding:12px 8px}.logo div,nav button span.l,.side-foot .pill span{display:none}nav button{justify-content:center;padding:12px}nav .cnt{display:none}#view{padding:16px}header{padding:12px 16px}.hero{flex-direction:column;text-align:center}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="logo">
+    <svg viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7c5cff"/><stop offset="1" stop-color="#35e0ff"/></linearGradient></defs><path d="M32 4 54 12v18c0 14-9.5 24-22 30C19.500 54 10 44 10 30V12z" fill="url(#lg)"/><path d="M32 11 47 17v13c0 10.500-6.500 18-15 22.500C23.500 48 17 40.500 17 30V17z" fill="#0f1022"/><path d="m24 31 6 6.500L41 24" fill="none" stroke="#22e6a8" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><b>Save Guardian</b><small id="ver">حامي التخزينات</small></div>
+  </div>
+  <nav id="nav"></nav>
+  <div class="side-foot"><div class="pill"><i class="dot" id="sdot"></i><span id="stext">بيحمّل…</span></div></div>
+</aside>
+<main>
+  <header>
+    <h1 id="title"></h1>
+    <div class="search"><input id="q" type="text" placeholder="ابحث عن لعبة…  ( / )" autocomplete="off"><span>🔎</span></div>
+    <button class="btn pri" id="backupBtn">🛡️ احمي ألعابي</button>
+  </header>
+  <div id="view"></div>
+</main>
+<div id="toasts"></div>
+<script>
+"use strict";
+const P = new URLSearchParams(location.search);
+const TOKEN = P.get("t") || sessionStorage.getItem("sg_t") || "";
+sessionStorage.setItem("sg_t", TOKEN);
+const $ = s => document.querySelector(s);
+const SVG = new Set(["svg", "circle", "defs", "path", "linearGradient", "stop"]);
+function h(tag, props, ...kids){
+  const e = SVG.has(tag) ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})){
+    if (v == null || v === false) continue;
+    if (k === "class") e.setAttribute("class", v); else if (k === "style") e.style.cssText = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k === "value") e.value = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat(Infinity)){ if (c == null || c === false) continue; e.append(c instanceof Node ? c : document.createTextNode(String(c))); }
+  return e;
+}
+async function api(path, body){
+  const opt = {headers: {"X-Token": TOKEN}};
+  if (body !== undefined){ opt.method = "POST"; opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const r = await fetch("/api/" + path, opt);
+  let j = {}; try { j = await r.json(); } catch (_) {}
+  if (!r.ok) throw new Error(j.error || ("خطأ " + r.status));
+  return j;
+}
+function toast(msg, bad){ const t = h("div", {class: "toast" + (bad ? " bad" : "")}, msg); $("#toasts").append(t); setTimeout(() => t.remove(), 4500); }
+const unit = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : (n >= 3 && n <= 10) ? n + " " + few : n + " " + many;
+function size(n){ n = Number(n) || 0; const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0; while (n >= 1024 && i < 4){ n /= 1024; i++; } return "\u200E" + (i ? n.toFixed(1) : n.toFixed(0)) + " " + u[i] + "\u200E"; }
+function ago(ts){
+  if (!ts) return "لسه";
+  const s = Math.floor(Date.now() / 1000 - ts);
+  if (s < 90) return "من شوية";
+  const m = Math.floor(s / 60); if (m < 60) return "من " + unit(m, "دقيقة", "دقيقتين", "دقايق", "دقيقة");
+  const hr = Math.floor(m / 60); if (hr < 24) return "من " + unit(hr, "ساعة", "ساعتين", "ساعات", "ساعة");
+  return "من " + unit(Math.floor(hr / 24), "يوم", "يومين", "أيام", "يوم");
+}
+const when = ts => new Date(ts * 1000).toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short"});
+const safeImg = u => (typeof u === "string" && /^https:\/\//.test(u)) ? u : null;
+const art = appid => appid ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/header.jpg` : null;
+
+let S = null, page = "home", Q = "", busy = false, dirty = false, lastJobSeen = 0;
+const sel = new Set();
+const F = {games: "all", showHidden: false};
+const PAGES = [["home", "🛡️", "الحماية"], ["games", "🎮", "ألعابي"], ["backups", "📦", "النسخ"], ["set", "⚙️", "الإعدادات"]];
+const TITLES = Object.fromEntries(PAGES.map(p => [p[0], p[1] + " " + p[2]]));
+const match = t => !Q || (t || "").toLowerCase().includes(Q);
+
+async function refresh(force){
+  if (busy) return; busy = true;
+  try { const j = await api("state" + (S && !force ? "?rev=" + S.rev : "")); if (!j.same){ S = j; onState(); } }
+  catch (e){ $("#sdot").className = "dot bad"; $("#stext").textContent = "مفيش اتصال بالبرنامج"; }
+  busy = false;
+}
+const typing = () => { const a = document.activeElement; return a && (a.tagName === "INPUT" || a.tagName === "SELECT") && a.closest("#view"); };
+function onState(){
+  const sm = S.summary, j = S.job;
+  $("#ver").textContent = "حامي التخزينات · v" + S.version;
+  $("#sdot").className = "dot " + (j.running || S.scanning ? "spin" : sm.games && sm.protection === 100 ? "ok" : sm.games ? "bad" : "");
+  $("#stext").textContent = j.running ? (j.kind === "backup" ? "بيحمي ألعابك…" : "بيسترجع…") : S.scanning ? "بيدوّر على ألعابك…" : sm.games ? sm.protection + "% محمي" : "مفيش ألعاب لسه";
+  $("#backupBtn").disabled = j.running || !sm.games;
+  if (j.id && j.id !== lastJobSeen && !j.running){ lastJobSeen = j.id; if (j.error) toast("⚠️ " + j.error, true); else if (j.result) toast(j.kind === "restore" ? "♻️ اترجّع " + j.result.files + " ملف" : "🛡️ اتحمت " + j.result.games + " لعبة"); }
+  buildNav();
+  if (typing()){ dirty = true; return; }
+  render();
+}
+function buildNav(){
+  const need = S ? S.summary.stale + S.summary.none : 0;
+  $("#nav").replaceChildren(...PAGES.map(([k, i, l]) => h("button", {class: page === k ? "on" : "", onclick: () => go(k)}, h("span", {class: "ico"}, i), h("span", {class: "l"}, l),
+    k === "games" && need ? h("span", {class: "cnt"}, need) : null)));
+}
+function go(p){ page = p; $("#q").value = ""; Q = ""; buildNav(); S && render(); $("#view").scrollTop = 0; }
+function modal(...kids){ const m = h("div", {class: "modal", onclick: e => { if (e.target === m) m.remove(); }}, h("div", {}, kids)); document.body.append(m); return m; }
+const empty = (icon, text, extra) => h("div", {class: "empty"}, h("big", {}, icon), text, extra ? h("div", {style: "margin-top:14px"}, extra) : null);
+const kpi = (c, l, v) => h("div", {class: "kpi " + c}, h("small", {}, l), h("b", {class: "num"}, v));
+
+/* ============ أوامر ============ */
+async function doBackup(ids){
+  try { await api("backup", ids ? {ids} : {}); toast("🛡️ بدأت النسخة…"); refresh(true); } catch (e){ toast(e.message, true); }
+}
+async function pick(kind){ try { return (await api("pick", {kind})).path; } catch (e){ toast(e.message, true); return null; } }
+const openPath = p => api("open", {path: p}).catch(e => toast(e.message, true));
+
+/* ============ شريط العملية الجارية ============ */
+function jobPanel(){
+  const j = S.job;
+  if (j.running){
+    const pct = j.total ? Math.round(j.done / j.total * 100) : 0;
+    return h("div", {class: "panel"}, h("h3", {}, j.kind === "backup" ? "🛡️ بيحمي ألعابك…" : "♻️ بيسترجع…"), h("p", {class: "sub"}, j.current ? "دلوقتي: " + j.current : "بيجهّز…"),
+      h("div", {class: "bar0"}, h("i", {style: `width:${pct}%`})),
+      h("div", {class: "row2"}, h("span", {class: "num"}, j.done + " / " + j.total + " ملف · " + pct + "%"), h("button", {class: "btn sm danger", onclick: () => api("cancel", {})}, "إلغاء")));
+  }
+  if (j.error) return h("div", {class: "banner bad"}, "⚠️ " + j.error);
+  const r = j.result;
+  if (!r) return null;
+  if (j.kind === "backup")
+    return h("div", {class: "banner good"}, h("div", {style: "flex:1"}, h("b", {}, "✅ النسخة خلصت"), h("div", {class: "meta"}, `${r.games} لعبة · ${r.files} ملف · ${size(r.bytes)} ← ملف ${size(r.zip_bytes)} (مضغوط)` + (r.skipped.length ? ` · ${r.skipped.length} ملف اتخطّى (مقفول)` : ""))),
+      h("button", {class: "btn sm", onclick: () => openPath(r.path)}, "📂 افتح المكان"));
+  return h("div", {class: r.errors.length ? "banner warn" : "banner good"}, h("div", {style: "flex:1"}, h("b", {}, "♻️ الاسترجاع خلص"),
+    h("div", {class: "meta"}, `${r.games} لعبة · ${r.files} ملف` + (r.snapshot ? " · نسخة أمان من القديم اتحفظت" : "") + (r.errors.length ? ` · ${r.errors.length} مشكلة` : ""))),
+    r.snapshot ? h("button", {class: "btn sm", onclick: () => openPath(r.snapshot)}, "📂 نسخة الأمان") : null);
+}
+
+/* ============ الحماية (الرئيسية) ============ */
+function home(){
+  const sm = S.summary, root = h("div"), j = S.job;
+  const pct = sm.protection, C = 2 * Math.PI * 88;
+  const col = !sm.games ? "#3a3a60" : pct === 100 ? "url(#rg)" : pct >= 50 ? "#ffc24a" : "#ff5c78";
+  const title = !sm.games ? (S.scanning ? "بندوّر على ألعابك…" : "مفيش ألعاب اتلقت لسه") : pct === 100 ? "ألعابك محمية بالكامل 🎉" : sm.safe ? `ألعابك محمية بنسبة ${pct}%` : "ألعابك لسه مش محمية!";
+  const sub = !sm.games ? "ضيف لعبة يدوي أو اضغط إعادة المسح من صفحة ألعابي." :
+    `${sm.safe} آمنة · ${sm.stale} اتغيّرت بعد آخر نسخة · ${sm.none} عمرها ما اتنسخت — ${sm.games} لعبة (${size(sm.bytes)})`;
+  if (S.settings.asked_autostart === false && S.windows) root.append(h("div", {class: "banner info"}, "🚀 تشغّل Save Guardian مع الويندوز وتفعّل النسخ التلقائي؟ بيفضل في الخلفية بحجم صغير.",
+    h("button", {class: "btn pri sm", onclick: () => api("autostart", {on: true}).then(() => { toast("اتفعّل ✅"); refresh(true); })}, "آه"), h("button", {class: "btn sm", onclick: () => api("autostart", {on: false}).then(() => refresh(true))}, "لأ شكراً")));
+  const jp = jobPanel(); if (jp) root.append(jp);
+  if (S.auto_msg) root.append(h("div", {class: "banner warn"}, "⏸️ " + S.auto_msg));
+  if (!S.dest_exists && !j.running) root.append(h("div", {class: "banner warn"}, "📁 مكان النسخ لسه مش موجود: ", h("span", {class: "path"}, S.dest), " (هيتعمل أول نسخة). تقدر تغيّره من الإعدادات.",
+    h("button", {class: "btn sm", onclick: () => go("set")}, "غيّر")));
+  else if (S.same_drive && sm.games) root.append(h("div", {class: "banner warn"}, "⚠️ مكان النسخ على نفس الهارد بتاع الألعاب: لو الهارد باظ أو اتفرمت هتخسر النسخ كمان. الأفضل فلاشة أو هارد خارجي.", h("button", {class: "btn sm", onclick: () => go("set")}, "غيّر المكان")));
+  root.append(h("div", {class: "hero"},
+    h("div", {class: "ring"}, h("svg", {viewBox: "0 0 200 200"}, h("circle", {class: "bgc", cx: 100, cy: 100, r: 88}),
+      h("circle", {class: "fg", cx: 100, cy: 100, r: 88, stroke: col, "stroke-dasharray": C, "stroke-dashoffset": C * (1 - pct / 100)})),
+      h("div", {class: "mid"}, h("b", {class: "num"}, pct + "%"), h("small", {}, "محمي"))),
+    h("div", {}, h("h2", {}, title), h("p", {}, sub),
+      h("button", {class: "big", disabled: j.running || !sm.games, onclick: () => doBackup(null)}, "🛡️ ", j.running ? "بيحمي…" : "احمي ألعابي"))));
+  root.append(h("div", {class: "kpis"}, kpi("g", "🎮 ألعاب مكتشفة", sm.games), kpi("c", "💾 حجم التخزينات", size(sm.bytes)), kpi("y", "🕒 آخر نسخة", sm.last_backup ? ago(sm.last_backup) : "لسه"), kpi("v", "📦 عدد النسخ", sm.backups)));
+  const need = S.games.filter(g => !g.hidden && !g.missing && g.status !== "safe" && match(g.name));
+  if (need.length) root.append(h("section", {class: "sec"}, h("h2", {}, "⚠️ محتاجة نسخة", h("small", {}, need.length + " لعبة")),
+    h("div", {class: "grid"}, need.slice(0, 6).map(gameCard)), need.length > 6 ? h("div", {style: "text-align:center;margin-top:14px"}, h("button", {class: "btn", onclick: () => go("games")}, "شوف الكل (" + need.length + ")")) : null));
+  return root;
+}
+/* ============ ألعابي ============ */
+function gameCard(g){
+  const st = {safe: ["✅ محمية", "b-safe"], stale: ["🟡 اتغيّرت", "b-stale"], none: ["🔴 مش منسوخة", "b-none"]}[g.status];
+  const img = safeImg(art(g.appid)), box = h("div", {class: "img"}, "🎮");
+  if (img){ const im = h("img", {src: img, loading: "lazy", alt: "", referrerpolicy: "no-referrer"}); im.onerror = () => im.remove(); box.append(im); }
+  box.append(h("div", {class: "tag"}, h("span", {class: "badge " + st[1]}, st[0])),
+    h("div", {class: "tick"}, h("input", {type: "checkbox", checked: sel.has(g.id), onchange: e => { e.target.checked ? sel.add(g.id) : sel.delete(g.id); render(); }})));
+  return h("div", {class: "card" + (sel.has(g.id) ? " sel" : "")}, box,
+    h("div", {class: "body"}, h("h3", {title: g.name}, h("bdi", {}, g.name)),
+      h("div", {class: "meta"}, h("span", {class: "num"}, size(g.bytes) + (g.approx ? "+" : "")), "·", h("span", {class: "num"}, g.files + (g.approx ? "+" : "") + " ملف"), g.kind === "steam" ? h("span", {class: "badge", style: "background:var(--card2)"}, "Steam Cloud") : null, g.kind === "custom" ? h("span", {class: "badge", style: "background:var(--card2)"}, "يدوي") : null),
+      h("div", {class: "meta"}, g.last ? "آخر نسخة " + ago(g.last) : "عمرها ما اتنسخت"),
+      h("div", {class: "acts"}, h("button", {class: "btn sm", title: "افتح مكان التخزين", onclick: () => openPath(g.paths[0])}, "📂"),
+        h("button", {class: "btn sm", onclick: () => doBackup([g.id])}, "🛡️ احمي دي"),
+        g.kind === "custom" ? h("button", {class: "btn sm danger", title: "شيل اللعبة", onclick: () => api("custom/remove", {id: g.id}).then(() => refresh(true))}, "🗑") :
+          h("button", {class: "btn sm", title: g.hidden ? "اظهرها" : "اخفيها", onclick: () => api("hide", {id: g.id, hidden: !g.hidden}).then(() => refresh(true))}, g.hidden ? "👁" : "🙈"))));
+}
+function gamesPage(){
+  const all = S.games.filter(g => match(g.name));
+  const vis = all.filter(g => !g.hidden && !g.missing);
+  const list = vis.filter(g => F.games === "all" || (F.games === "need" ? g.status !== "safe" : g.status === "safe"));
+  const hid = all.filter(g => g.hidden);
+  const root = h("div");
+  root.append(h("div", {class: "chips"}, [["all", "الكل (" + vis.length + ")"], ["need", "محتاجة نسخة (" + vis.filter(g => g.status !== "safe").length + ")"], ["safe", "محمية (" + vis.filter(g => g.status === "safe").length + ")"]]
+    .map(([k, t]) => h("button", {class: "chip" + (F.games === k ? " on" : ""), onclick: () => { F.games = k; render(); }}, t)),
+    h("span", {style: "margin-inline-start:auto;display:flex;gap:8px"},
+      h("button", {class: "btn sm", disabled: S.scanning, onclick: () => api("scan", {}).then(() => { toast("بندوّر على ألعابك…"); refresh(true); })}, S.scanning ? "⏳ بيدوّر…" : "🔄 إعادة المسح"),
+      h("button", {class: "btn sm", onclick: addGameModal}, "➕ إضافة لعبة يدوي"),
+      h("button", {class: "btn pri sm", disabled: !sel.size || S.job.running, onclick: () => doBackup([...sel])}, "🛡️ احمي المحدد (" + sel.size + ")"))));
+  root.append(list.length ? h("div", {class: "grid"}, list.map(gameCard)) : empty("🎮", S.scanning ? "بندوّر على ألعابك…" : "مفيش ألعاب هنا. جرّب إعادة المسح أو أضف لعبة يدوي."));
+  const cands = S.candidates.filter(c => match(c.name));
+  if (cands.length) root.append(h("section", {class: "sec", style: "margin-top:30px"}, h("h2", {}, "🔎 اكتشاف ذكي", h("small", {}, "مجلدات شكلها تخزينات ألعاب مش في القاعدة. راجعها قبل ما تضيفها")),
+    cands.slice(0, 20).map(c => h("div", {class: "row"}, h("div", {class: "t"}, h("b", {}, h("bdi", {}, c.name)), h("div", {class: "path"}, c.abs), h("div", {class: "meta"}, size(c.bytes) + " · " + c.files + " ملف")),
+      h("button", {class: "btn sm", onclick: () => api("custom/add", {name: c.name, path: c.abs}).then(() => { toast("اتضافت ✅"); refresh(true); }).catch(e => toast(e.message, true))}, "➕ ضيفها")))));
+  if (hid.length) root.append(h("section", {class: "sec", style: "margin-top:24px"}, h("h2", {}, "🙈 مخفية", h("small", {}, hid.length + " (مش بتتنسخ)")), h("div", {class: "grid"}, hid.map(gameCard))));
+  return root;
+}
+function addGameModal(){
+  const name = h("input", {type: "text", placeholder: "اسم اللعبة", style: "width:100%"}), path = h("input", {type: "text", placeholder: "D:\\Games\\MyGame\\Saves", style: "flex:1;direction:ltr"});
+  const m = modal(h("h3", {}, "➕ إضافة لعبة يدوي"), h("p", {class: "sub"}, "اختار فولدر التخزينات (أو الملف) بتاع اللعبة."),
+    h("div", {class: "field"}, h("small", {}, "الاسم"), name), h("div", {class: "field"}, h("small", {}, "مكان التخزينات"), h("div", {class: "row2", style: "margin:0"}, path, h("button", {class: "btn", onclick: async () => { const p = await pick("folder"); if (p) path.value = p; }}, "📂 اختار"))),
+    h("div", {class: "row2"}, h("button", {class: "btn pri", onclick: () => api("custom/add", {name: name.value, path: path.value}).then(() => { m.remove(); toast("اتضافت ✅"); refresh(true); }).catch(e => toast(e.message, true))}, "إضافة"), h("button", {class: "btn", onclick: () => m.remove()}, "إلغاء")));
+}
+/* ============ النسخ + الاسترجاع ============ */
+function backupsPage(){
+  const list = S.backups.filter(b => !Q || b.name.toLowerCase().includes(Q) || b.games.some(g => g.name.toLowerCase().includes(Q)));
+  const root = h("div");
+  const jp = jobPanel(); if (jp) root.append(jp);
+  root.append(h("div", {class: "panel"}, h("div", {class: "row2", style: "margin:0"}, h("div", {style: "flex:1"}, h("h3", {}, "📁 مكان النسخ"), h("div", {class: "path"}, S.dest)),
+    h("button", {class: "btn sm", onclick: () => openPath(S.dest), disabled: !S.dest_exists}, "📂 افتح"),
+    h("button", {class: "btn sm", onclick: openExternal}, "📥 استرجع من ملف تاني…"))));
+  root.append(...(list.length ? list.map(backupRow) : [empty("📦", "مفيش نسخ لسه. اضغط \"احمي ألعابي\" عشان تعمل أول نسخة.", h("button", {class: "btn pri", onclick: () => doBackup(null)}, "🛡️ احمي ألعابي"))]));
+  return root;
+}
+function backupRow(b){
+  if (!b.ok) return h("div", {class: "row"}, h("div", {class: "t"}, h("b", {}, b.name), h("div", {class: "err", style: "color:var(--red)"}, "⚠️ " + b.error)), h("button", {class: "btn sm danger", onclick: () => delBackup(b)}, "🗑"));
+  const shown = b.games.slice(0, 6);
+  return h("div", {class: "row"}, h("div", {class: "t"}, h("b", {}, "🛡️ " + when(b.created)), h("div", {class: "meta"}, ago(b.created) + " · " + b.games.length + " لعبة · " + b.files + " ملف · " + size(b.zip_bytes) + (b.host ? " · من جهاز " + b.host : "")),
+    h("div", {class: "gchips"}, shown.map(g => h("span", {class: "gchip"}, h("bdi", {}, g.name))), b.games.length > 6 ? h("span", {class: "gchip"}, "+" + (b.games.length - 6)) : null)),
+    h("button", {class: "btn pri sm", disabled: S.job.running, onclick: () => restoreModal(b.path)}, "♻️ استرجع"),
+    h("button", {class: "btn sm", onclick: async e => { const bt = e.currentTarget; bt.disabled = true; try { const r = await api("verify", {path: b.path}); toast(r.ok ? "✅ النسخة سليمة (" + r.files + " ملف)" : "❌ " + r.error, !r.ok); } catch (er){ toast(er.message, true); } bt.disabled = false; }}, "🔍 تحقق"),
+    h("button", {class: "btn sm", onclick: () => openPath(b.path)}, "📂"), h("button", {class: "btn sm danger", onclick: () => delBackup(b)}, "🗑"));
+}
+function delBackup(b){
+  const m = modal(h("h3", {}, "تمسح النسخة دي؟"), h("p", {}, b.name), h("div", {class: "row2"}, h("button", {class: "btn danger", onclick: () => api("backup/delete", {path: b.path}).then(() => { m.remove(); toast("اتمسحت"); refresh(true); }).catch(e => toast(e.message, true))}, "آه امسح"), h("button", {class: "btn", onclick: () => m.remove()}, "إلغاء")));
+}
+async function openExternal(){
+  const typed = h("input", {type: "text", placeholder: "C:\\Backups\\SaveGuardian_2026-01-01.zip", style: "flex:1;direction:ltr"});
+  const m = modal(h("h3", {}, "📥 استرجاع من ملف نسخة"), h("p", {class: "sub"}, "اختار ملف .zip عملته Save Guardian (فلاشة/هارد خارجي/جهاز قديم)."),
+    h("div", {class: "row2"}, typed, h("button", {class: "btn", onclick: async () => { const p = await pick("file"); if (p) typed.value = p; }}, "📂 اختار ملف")),
+    h("div", {class: "row2"}, h("button", {class: "btn pri", onclick: () => { m.remove(); restoreModal(typed.value.trim().replace(/^"|"$/g, "")); }}, "كمّل"), h("button", {class: "btn", onclick: () => m.remove()}, "إلغاء")));
+}
+async function restoreModal(path){
+  let plan;
+  try { plan = await api("restore/plan", {path}); } catch (e){ toast(e.message, true); return; }
+  const pickd = new Set(plan.games.map(g => g.id));
+  const allow = h("input", {type: "checkbox"});
+  const body = h("div", {style: "display:flex;flex-direction:column;gap:10px"});
+  const m = modal(h("h3", {}, "♻️ استرجاع النسخة"), h("p", {class: "sub"}, "نسخة " + when(plan.created) + (plan.host ? " من جهاز " + plan.host : "")), body);
+  const draw = () => {
+    const byGame = {};
+    plan.items.forEach(i => (byGame[i.gid] = byGame[i.gid] || {name: i.name, items: []}).items.push(i));
+    const hasCustom = plan.items.some(i => i.custom && pickd.has(i.gid));
+    body.replaceChildren(
+      h("div", {class: "banner info", style: "margin:0"}, "🛟 قبل ما نستبدل أي ملف موجود هنعمل نسخة أمان منه تقدر ترجعله. اقفل اللعبة قبل الاسترجاع."),
+      ...Object.entries(byGame).map(([gid, g]) => h("div", {class: "item" + (g.items.every(i => i.blocked) ? " blk" : "")},
+        h("input", {type: "checkbox", checked: pickd.has(gid), onchange: e => { e.target.checked ? pickd.add(gid) : pickd.delete(gid); draw(); }}),
+        h("div", {style: "flex:1;min-width:0"}, h("b", {}, h("bdi", {}, g.name)), ...g.items.map(i => h("div", {style: "margin-top:4px"}, h("div", {class: "path"}, i.target || i.path),
+          h("div", {class: "meta"}, i.blocked ? "🚫 " + i.blocked : (i.exists ? "🔁 هيستبدل الملفات الموجودة" : "🆕 مكان جديد") + " · " + i.files + " ملف · " + size(i.bytes) + (i.custom ? " · ⚠️ مسار مخصص" : ""))))))),
+      hasCustom ? h("label", {class: "row2", style: "margin:0"}, allow, "⚠️ فيه مسارات مخصصة (خارج فولدرات الألعاب المعروفة). راجعتها وموافق") : null,
+      h("div", {class: "row2", style: "margin:0"}, h("button", {class: "btn pri", disabled: !pickd.size, onclick: async () => {
+        try { await api("restore/run", {path, games: [...pickd], allow_custom: allow.checked}); m.remove(); toast("♻️ بدأ الاسترجاع…"); go("home"); refresh(true); } catch (e){ toast(e.message, true); }
+      }}, "♻️ ابدأ الاسترجاع"), h("button", {class: "btn", onclick: () => m.remove()}, "إلغاء")));
+  };
+  draw();
+}
+/* ============ الإعدادات ============ */
+const tog = (label, desc, checked, on) => h("div", {class: "sw"}, h("div", {}, h("div", {}, label), desc ? h("small", {style: "color:var(--muted)"}, desc) : null), h("label", {class: "tog"}, h("input", {type: "checkbox", checked, onchange: e => on(e.target.checked)}), h("i")));
+const save = (o, msg) => api("settings", o).then(() => { toast(msg || "اتحفظ ✅"); refresh(true); }).catch(e => toast(e.message, true));
+function settingsPage(){
+  const st = S.settings, dest = h("input", {type: "text", value: S.dest_custom ? S.dest : "", placeholder: S.dest, style: "flex:1;min-width:280px;direction:ltr"});
+  const keep = h("input", {type: "number", min: 1, max: 200, value: st.keep, style: "width:90px"});
+  return h("div", {},
+    h("div", {class: "panel"}, h("h3", {}, "📁 مكان النسخ الاحتياطية"), h("p", {class: "sub"}, "الأفضل فلاشة أو هارد خارجي أو فولدر OneDrive/Google Drive، عشان لو الجهاز باظ النسخ تفضل سليمة."),
+      h("div", {class: "row2"}, dest, h("button", {class: "btn", onclick: async () => { const p = await pick("folder"); if (p){ dest.value = p; save({dest: p}); } }}, "📂 اختار"), h("button", {class: "btn pri", onclick: () => save({dest: dest.value})}, "حفظ")),
+      h("div", {class: "path"}, "الحالي: " + S.dest), S.same_drive ? h("div", {class: "banner warn", style: "margin-top:10px"}, "⚠️ نفس الهارد بتاع الألعاب") : null),
+    h("div", {class: "panel"}, h("h3", {}, "🗂️ الاحتفاظ والضغط"),
+      h("div", {class: "row2"}, h("label", {class: "field"}, h("small", {}, "احتفظ بآخر كام نسخة"), h("div", {class: "row2", style: "margin:0"}, keep, h("button", {class: "btn sm", onclick: () => save({keep: Number(keep.value)})}, "حفظ"))),
+        h("div", {class: "field"}, h("small", {}, "الضغط"), h("div", {class: "seg"}, [[1, "⚡ سريع"], [6, "⚖️ متوازن"], [9, "📦 أقصى"]].map(([v, t]) => h("button", {class: st.level === v ? "on" : "", onclick: () => save({level: v})}, t)))))),
+    h("div", {class: "panel"}, h("h3", {}, "⏱️ نسخ تلقائي"), h("p", {class: "sub"}, "بينسخ بس لو فيه لعبة اتغيّرت، ولما مكان النسخ يكون متاح (فلاشة موصّلة مثلاً). بيشتغل طول ما البرنامج في الخلفية."),
+      tog("فعّل النسخ التلقائي", null, st.auto.on, v => save({auto: {on: v, hours: st.auto.hours}})),
+      h("div", {class: "row2"}, h("small", {style: "color:var(--muted)"}, "كل"), h("select", {onchange: e => save({auto: {on: st.auto.on, hours: Number(e.target.value)}})}, [[1, "ساعة"], [6, "6 ساعات"], [24, "يوم"], [72, "3 أيام"], [168, "أسبوع"]].map(([v, t]) => h("option", {value: v, selected: st.auto.hours === v}, t))))),
+    h("div", {class: "panel"}, h("h3", {}, "🧰 النظام"),
+      S.windows ? tog("تشغيل مع الويندوز", "بيشتغل مصغّر في الخلفية", S.autostart, v => api("autostart", {on: v}).then(() => refresh(true))) : null,
+      h("div", {class: "row2"}, h("button", {class: "btn sm", onclick: async () => modal(h("h3", {}, "📄 ملف السجل"), h("pre", {class: "log"}, (await api("log")).text), h("button", {class: "btn", onclick: e => e.target.closest(".modal").remove()}, "إغلاق"))}, "📄 ملف السجل"),
+        h("button", {class: "btn sm", onclick: () => openPath(S.dest), disabled: !S.dest_exists}, "📂 مكان النسخ"),
+        h("button", {class: "btn sm danger", onclick: () => { const m = modal(h("h3", {}, "تقفل البرنامج تماماً؟"), h("p", {}, "النسخ التلقائي هيقف لحد ما تفتحه تاني."), h("div", {class: "row2"}, h("button", {class: "btn danger", onclick: () => api("quit", {})}, "آه اقفله"), h("button", {class: "btn", onclick: () => m.remove()}, "إلغاء"))); }}, "⏻ إغلاق تماماً")),
+      h("p", {class: "sub", style: "margin-top:12px"}, "🔒 كل حاجة على جهازك: ", h("span", {class: "path"}, "~/.saveguardian"), " · مفيش رفع لأي سيرفر.")));
+}
+/* ============ تشغيل ============ */
+const PAGE_FN = {home, games: gamesPage, backups: backupsPage, set: settingsPage};
+function render(){
+  dirty = false;
+  $("#title").textContent = TITLES[page];
+  const v = $("#view"), keep = v.scrollTop;
+  v.replaceChildren(S ? PAGE_FN[page]() : h("div", {class: "grid"}, [1, 2, 3].map(() => h("div", {class: "skel"}))));
+  const rg = v.querySelector(".ring svg");
+  if (rg) rg.insertAdjacentHTML("afterbegin", '<defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22e6a8"/><stop offset="1" stop-color="#35e0ff"/></linearGradient></defs>');
+  v.scrollTop = keep;
+}
+$("#backupBtn").onclick = () => doBackup(null);
+$("#q").oninput = e => { Q = e.target.value.trim().toLowerCase(); if (S && page !== "set") render(); };
+document.addEventListener("keydown", e => { if (e.key === "/" && !/INPUT|SELECT/.test(document.activeElement.tagName)){ e.preventDefault(); $("#q").focus(); } });
+document.addEventListener("focusout", () => setTimeout(() => { if (dirty && !typing() && S) render(); }, 150));
+setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 2500);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(true); });
+buildNav(); $("#title").textContent = TITLES[page]; render(); refresh(true);
+</script>
+</body>
+</html>
