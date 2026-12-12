@@ -3,9 +3,8 @@
 تصميم الأمان:
   • token عشوائي في كل تشغيل (بيتبعت في X-Token header، والصفحة بتستقبله من ?t=).
   • التحقق من الـ Host header عشان نمنع DNS rebinding.
-  • مش بيسمع غير على 127.0.0.1 (لو غيره، مش هيشتغل من النت أصلاً).
+  • مش بيسمع غير على 127.0.0.1.
   • CORS ممنوع (same-origin فقط).
-  • مفيش تسجيل لأي محتوى حساس في الـ log.
 """
 import json
 import os
@@ -19,30 +18,24 @@ from urllib.parse import parse_qs, urlparse
 from . import autostart, backup, dialogs, store
 from .logs import log, path as log_path
 
-# في dev: <project>/docs/index.html
-# في exe: <_MEIPASS>/docs/index.html
 if getattr(sys, "frozen", False):
-    ROOT = Path(sys._MEIPASS)  # noqa: SLF001 (PyInstaller)
+    ROOT = Path(sys._MEIPASS)
 else:
     ROOT = Path(__file__).resolve().parent.parent
 UI_FILE = ROOT / "docs" / "index.html"
 
 ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
-MAX_BODY = 1_000_000  # 1MB
+MAX_BODY = 1_000_000
 
-# ============================================================
-# Handler
-# ============================================================
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "SaveGuardian"
     sys_version = ""
     protocol_version = "HTTP/1.1"
 
-    # مفيش spam في الـ stderr
     def log_message(self, fmt, *args):
         pass
 
-    # -------- helpers --------
     def _send(self, code, body, ctype="application/json; charset=utf-8"):
         if isinstance(body, (dict, list)):
             body = json.dumps(body, ensure_ascii=False).encode("utf-8")
@@ -85,7 +78,7 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, UnicodeDecodeError):
             return None
 
-    # -------- GET --------
+    # ---------------- GET ----------------
     def do_GET(self):
         if not self._host_ok():
             return self._err(403, "Host غير مسموح")
@@ -124,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"text": text})
         self._err(404, "مش موجود")
 
-    # -------- POST --------
+    # ---------------- POST ----------------
     def do_POST(self):
         if not self._host_ok():
             return self._err(403, "Host غير مسموح")
@@ -146,7 +139,6 @@ class Handler(BaseHTTPRequestHandler):
         eng = self.server.engine
         B = body if isinstance(body, dict) else {}
 
-        # ---------- backup ----------
         if path == "/api/backup":
             ids = B.get("ids", None)
             if ids is not None and not (isinstance(ids, list) and all(isinstance(x, str) for x in ids)):
@@ -160,7 +152,6 @@ class Handler(BaseHTTPRequestHandler):
             eng.cancel.set()
             return self._json(200, {"ok": True})
 
-        # ---------- verify ----------
         if path == "/api/verify":
             p = B.get("path")
             if not isinstance(p, str) or not p:
@@ -172,7 +163,6 @@ class Handler(BaseHTTPRequestHandler):
             except backup.BackupError as e:
                 return self._json(200, {"ok": False, "error": str(e)})
 
-        # ---------- restore ----------
         if path == "/api/restore/plan":
             p = B.get("path")
             if not isinstance(p, str) or not p:
@@ -194,13 +184,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._err(400, msg)
             return self._json(200, {"ok": True})
 
-        # ---------- settings ----------
         if path == "/api/settings":
             if not isinstance(body, dict):
                 return self._err(400, "الإعدادات لازم تكون object")
             return self._apply_settings(body)
 
-        # ---------- open ----------
         if path == "/api/open":
             p = B.get("path")
             if not isinstance(p, str) or not p:
@@ -209,7 +197,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._err(400, "المكان ده مش مسموح تفتحه")
             try:
                 if os.name == "nt":
-                    os.startfile(p)  # noqa: S606
+                    os.startfile(p)
                 else:
                     import subprocess
                     subprocess.Popen(["xdg-open", p])
@@ -217,7 +205,6 @@ class Handler(BaseHTTPRequestHandler):
                 return self._err(500, str(e)[:80])
             return self._json(200, {"ok": True})
 
-        # ---------- pick (نوافذ ويندوز الأصلية) ----------
         if path == "/api/pick":
             kind = B.get("kind")
             if kind not in ("folder", "file"):
@@ -225,13 +212,11 @@ class Handler(BaseHTTPRequestHandler):
             result = dialogs.pick(kind)
             return self._json(200, {"path": result or ""})
 
-        # ---------- scan ----------
         if path == "/api/scan":
             if not eng.scan():
                 return self._err(400, "فيه مسح شغال دلوقتي")
             return self._json(200, {"ok": True})
 
-        # ---------- hide / custom ----------
         if path == "/api/hide":
             gid = B.get("id")
             if not isinstance(gid, str) or not gid:
@@ -256,7 +241,6 @@ class Handler(BaseHTTPRequestHandler):
             eng.remove_custom(gid)
             return self._json(200, {"ok": True})
 
-        # ---------- delete backup ----------
         if path == "/api/backup/delete":
             p = B.get("path")
             if not isinstance(p, str) or not p:
@@ -265,21 +249,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self._err(400, "مش مسموح تحذف الملف ده")
             return self._json(200, {"ok": True})
 
-        # ---------- autostart ----------
         if path == "/api/autostart":
             on = bool(B.get("on"))
             autostart.set_enabled(on)
-            store.put("asked_autostart", True)  # عشان البانر مايظهرش تاني
+            store.put("asked_autostart", True)
             return self._json(200, {"ok": True, "autostart": autostart.is_enabled()})
 
-        # ---------- quit ----------
         if path == "/api/quit":
             self.server.on_quit()
             return self._json(200, {"ok": True})
 
         return self._err(404, "مش موجود")
 
-    # -------- settings validation --------
     def _apply_settings(self, B):
         if "dest" in B:
             d = B.get("dest")
@@ -302,7 +283,7 @@ class Handler(BaseHTTPRequestHandler):
             except (TypeError, ValueError):
                 return self._err(400, "keep لازم يكون رقم")
             if not 1 <= keep <= 200:
-                return self._err(400, "keep لازم يكون بين 1 و 200")
+                return self._err(400, "keep لازم بين 1 و 200")
             store.put("keep", keep)
         if "level" in B:
             try:
@@ -326,9 +307,6 @@ class Handler(BaseHTTPRequestHandler):
         return self._json(200, {"ok": True})
 
 
-# ============================================================
-# Server
-# ============================================================
 class Server:
     def __init__(self, engine, port=0, on_quit=None):
         self.engine = engine
