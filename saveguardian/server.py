@@ -1,294 +1,365 @@
-"""سيرفر محلي (127.0.0.1 بس) للواجهة + API. توكن عشوائي لكل تشغيل وفحص Host (ضد DNS-rebinding وأي موقع تاني)."""
+"""سيرفر محلي (127.0.0.1 بس) بيقدم الواجهة والـ API للـ engine.
+
+تصميم الأمان:
+  • token عشوائي في كل تشغيل (بيتبعت في X-Token header، والصفحة بتستقبله من ?t=).
+  • التحقق من الـ Host header عشان نمنع DNS rebinding.
+  • مش بيسمع غير على 127.0.0.1 (لو غيره، مش هيشتغل من النت أصلاً).
+  • CORS ممنوع (same-origin فقط).
+  • مفيش تسجيل لأي محتوى حساس في الـ log.
+"""
 import json
 import os
-import re
 import secrets
-import socket
-import socketserver
-import subprocess
 import sys
 import threading
-import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qsl, urlparse
+from urllib.parse import parse_qs, urlparse
 
-from . import autostart, dialogs, store
+from . import autostart, backup, dialogs, store
 from .logs import log, path as log_path
 
-# ==========================================
-# الحل السحري لمشكلة جيت هاب (GitHub Actions)
-# منع بايثون من محاولة عمل DNS Lookup للـ localhost لأنه بيفشل في السيرفرات
-socket.getfqdn = lambda ip: ip
-# ==========================================
+# في dev: <project>/docs/index.html
+# في exe: <_MEIPASS>/docs/index.html
+if getattr(sys, "frozen", False):
+    ROOT = Path(sys._MEIPASS)  # noqa: SLF001 (PyInstaller)
+else:
+    ROOT = Path(__file__).resolve().parent.parent
+UI_FILE = ROOT / "docs" / "index.html"
 
-PREFERRED_PORT = 47664
-CSP = ("default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
-       "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
+MAX_BODY = 1_000_000  # 1MB
+
+# ============================================================
+# Handler
+# ============================================================
+class Handler(BaseHTTPRequestHandler):
+    server_version = "SaveGuardian"
+    sys_version = ""
+    protocol_version = "HTTP/1.1"
+
+    # مفيش spam في الـ stderr
+    def log_message(self, fmt, *args):
+        pass
+
+    # -------- helpers --------
+    def _send(self, code, body, ctype="application/json; charset=utf-8"):
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        elif isinstance(body, str):
+            body = body.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def _json(self, code, obj):
+        self._send(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"))
+
+    def _err(self, code, msg):
+        self._json(code, {"error": msg})
+
+    def _host_ok(self):
+        host = (self.headers.get("Host") or "").split(":", 1)[0].strip().lower()
+        return host in ALLOWED_HOSTS
+
+    def _token_ok(self):
+        return secrets.compare_digest(self.headers.get("X-Token", ""), self.server.token)
+
+    def _read_json(self):
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except (TypeError, ValueError):
+            return None
+        if n <= 0 or n > MAX_BODY:
+            return None
+        try:
+            return json.loads(self.rfile.read(n).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return None
+
+    # -------- GET --------
+    def do_GET(self):
+        if not self._host_ok():
+            return self._err(403, "Host غير مسموح")
+        u = urlparse(self.path)
+        if u.path == "/":
+            tok = (parse_qs(u.query).get("t") or [""])[0]
+            if not secrets.compare_digest(tok, self.server.token):
+                return self._err(403, "افتح البرنامج من الأيقونة عشان تدخل")
+            try:
+                page = UI_FILE.read_bytes()
+            except OSError as e:
+                log.error("UI file missing: %s", e)
+                return self._err(500, "الواجهة مش موجودة")
+            return self._send(200, page, "text/html; charset=utf-8")
+        if u.path.startswith("/api/"):
+            if not self._token_ok():
+                return self._err(401, "توكن غلط")
+            return self._api_get(u)
+        self._err(404, "مش موجود")
+
+    def _api_get(self, u):
+        eng = self.server.engine
+        if u.path == "/api/state":
+            st = eng.state()
+            st["windows"] = os.name == "nt"
+            st["autostart"] = autostart.is_enabled()
+            rev = (parse_qs(u.query).get("rev") or [""])[0]
+            if rev and rev == str(st["rev"]):
+                return self._json(200, {"same": True})
+            return self._json(200, st)
+        if u.path == "/api/log":
+            try:
+                text = log_path().read_text(encoding="utf-8", errors="ignore")[-20_000:]
+            except OSError:
+                text = ""
+            return self._json(200, {"text": text})
+        self._err(404, "مش موجود")
+
+    # -------- POST --------
+    def do_POST(self):
+        if not self._host_ok():
+            return self._err(403, "Host غير مسموح")
+        u = urlparse(self.path)
+        if not u.path.startswith("/api/"):
+            return self._err(404, "مش موجود")
+        if not self._token_ok():
+            return self._err(401, "توكن غلط")
+        body = self._read_json()
+        try:
+            return self._api_post(u.path, body)
+        except backup.BackupError as e:
+            return self._err(400, str(e))
+        except Exception as e:  # noqa: BLE001
+            log.exception("api error on %s", u.path)
+            return self._err(500, "خطأ: " + str(e)[:120])
+
+    def _api_post(self, path, body):
+        eng = self.server.engine
+        B = body if isinstance(body, dict) else {}
+
+        # ---------- backup ----------
+        if path == "/api/backup":
+            ids = B.get("ids", None)
+            if ids is not None and not (isinstance(ids, list) and all(isinstance(x, str) for x in ids)):
+                return self._err(400, "ids لازم يكون ليستة أسماء ألعاب")
+            ok, msg = eng.start_backup(ids)
+            if not ok:
+                return self._err(400, msg)
+            return self._json(200, {"ok": True})
+
+        if path == "/api/cancel":
+            eng.cancel.set()
+            return self._json(200, {"ok": True})
+
+        # ---------- verify ----------
+        if path == "/api/verify":
+            p = B.get("path")
+            if not isinstance(p, str) or not p:
+                return self._err(400, "path مطلوب")
+            if not os.path.exists(p):
+                return self._err(400, "الملف مش موجود")
+            try:
+                return self._json(200, backup.verify(p))
+            except backup.BackupError as e:
+                return self._json(200, {"ok": False, "error": str(e)})
+
+        # ---------- restore ----------
+        if path == "/api/restore/plan":
+            p = B.get("path")
+            if not isinstance(p, str) or not p:
+                return self._err(400, "path مطلوب")
+            if not os.path.exists(p):
+                return self._err(400, "الملف مش موجود")
+            return self._json(200, eng.plan_restore(p))
+
+        if path == "/api/restore/run":
+            p = B.get("path")
+            games = B.get("games")
+            allow_custom = bool(B.get("allow_custom"))
+            if not isinstance(p, str) or not os.path.exists(p):
+                return self._err(400, "الملف مش موجود")
+            if not isinstance(games, list) or not games:
+                return self._err(400, "اختار لعبة واحدة على الأقل")
+            ok, msg = eng.start_restore(p, games, allow_custom=allow_custom)
+            if not ok:
+                return self._err(400, msg)
+            return self._json(200, {"ok": True})
+
+        # ---------- settings ----------
+        if path == "/api/settings":
+            if not isinstance(body, dict):
+                return self._err(400, "الإعدادات لازم تكون object")
+            return self._apply_settings(body)
+
+        # ---------- open ----------
+        if path == "/api/open":
+            p = B.get("path")
+            if not isinstance(p, str) or not p:
+                return self._err(400, "path مطلوب")
+            if not eng.allowed_open(p):
+                return self._err(400, "المكان ده مش مسموح تفتحه")
+            try:
+                if os.name == "nt":
+                    os.startfile(p)  # noqa: S606
+                else:
+                    import subprocess
+                    subprocess.Popen(["xdg-open", p])
+            except OSError as e:
+                return self._err(500, str(e)[:80])
+            return self._json(200, {"ok": True})
+
+        # ---------- pick (نوافذ ويندوز الأصلية) ----------
+        if path == "/api/pick":
+            kind = B.get("kind")
+            if kind not in ("folder", "file"):
+                return self._err(400, "kind لازم folder أو file")
+            result = dialogs.pick(kind)
+            return self._json(200, {"path": result or ""})
+
+        # ---------- scan ----------
+        if path == "/api/scan":
+            if not eng.scan():
+                return self._err(400, "فيه مسح شغال دلوقتي")
+            return self._json(200, {"ok": True})
+
+        # ---------- hide / custom ----------
+        if path == "/api/hide":
+            gid = B.get("id")
+            if not isinstance(gid, str) or not gid:
+                return self._err(400, "id مطلوب")
+            eng.set_hidden(gid, bool(B.get("hidden")))
+            return self._json(200, {"ok": True})
+
+        if path == "/api/custom/add":
+            name, p = B.get("name"), B.get("path")
+            if not isinstance(name, str) or not isinstance(p, str):
+                return self._err(400, "الاسم والمسار مطلوبين")
+            try:
+                gid = eng.add_custom(name, p)
+            except ValueError as e:
+                return self._err(400, str(e))
+            return self._json(200, {"id": gid})
+
+        if path == "/api/custom/remove":
+            gid = B.get("id")
+            if not isinstance(gid, str) or not gid:
+                return self._err(400, "id مطلوب")
+            eng.remove_custom(gid)
+            return self._json(200, {"ok": True})
+
+        # ---------- delete backup ----------
+        if path == "/api/backup/delete":
+            p = B.get("path")
+            if not isinstance(p, str) or not p:
+                return self._err(400, "path مطلوب")
+            if not eng.delete_backup(p):
+                return self._err(400, "مش مسموح تحذف الملف ده")
+            return self._json(200, {"ok": True})
+
+        # ---------- autostart ----------
+        if path == "/api/autostart":
+            on = bool(B.get("on"))
+            autostart.set_enabled(on)
+            store.put("asked_autostart", True)  # عشان البانر مايظهرش تاني
+            return self._json(200, {"ok": True, "autostart": autostart.is_enabled()})
+
+        # ---------- quit ----------
+        if path == "/api/quit":
+            self.server.on_quit()
+            return self._json(200, {"ok": True})
+
+        return self._err(404, "مش موجود")
+
+    # -------- settings validation --------
+    def _apply_settings(self, B):
+        if "dest" in B:
+            d = B.get("dest")
+            if not isinstance(d, str):
+                return self._err(400, "dest لازم يكون نص")
+            if d == "":
+                store.put("dest", "")
+            else:
+                p = Path(d)
+                if not p.is_absolute():
+                    return self._err(400, "المسار لازم يكون مطلق (يبدأ بـ C:\\ مثلاً)")
+                try:
+                    p.mkdir(parents=True, exist_ok=True)
+                except OSError as e:
+                    return self._err(400, "مش قادر أعمل الفولدر: " + str(e)[:80])
+                store.put("dest", str(p))
+        if "keep" in B:
+            try:
+                keep = int(B["keep"])
+            except (TypeError, ValueError):
+                return self._err(400, "keep لازم يكون رقم")
+            if not 1 <= keep <= 200:
+                return self._err(400, "keep لازم يكون بين 1 و 200")
+            store.put("keep", keep)
+        if "level" in B:
+            try:
+                level = int(B["level"])
+            except (TypeError, ValueError):
+                return self._err(400, "level لازم يكون رقم")
+            if level not in (1, 6, 9):
+                return self._err(400, "level لازم 1 أو 6 أو 9")
+            store.put("level", level)
+        if "auto" in B:
+            a = B["auto"]
+            if not isinstance(a, dict) or not isinstance(a.get("on"), bool):
+                return self._err(400, "auto لازم {on: bool, hours: int}")
+            try:
+                hours = int(a.get("hours", 24))
+            except (TypeError, ValueError):
+                return self._err(400, "auto.hours لازم رقم")
+            if not 1 <= hours <= 24 * 30:
+                return self._err(400, "auto.hours لازم بين 1 و 720")
+            store.put("auto", {"on": a["on"], "hours": hours})
+        return self._json(200, {"ok": True})
 
 
-def find_page():
-    roots = [Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)), Path(__file__).resolve().parent.parent]
-    for root in roots:
-        for rel in ("web/index.html", "saveguardian/web/index.html", "docs/index.html"):
-            if (root / rel).exists():
-                return root / rel
-    raise FileNotFoundError("مش لاقي index.html: لازم يبقى في web/ جنب main.py")
-
-
-class ApiFail(Exception):
-    def __init__(self, msg, code=400):
-        super().__init__(msg)
-        self.code = code
-
-
-def _zip_path(v):
-    p = Path(str(v or "").strip().strip('"'))
-    if p.suffix.lower() != ".zip" or not p.is_file():
-        raise ApiFail("اختار ملف نسخة (.zip) موجود")
-    return str(p)
-
-
-class SafeHTTPServer(ThreadingHTTPServer):
-    daemon_threads = True
-    def server_bind(self):
-        socketserver.TCPServer.server_bind(self)
-        host, port = self.server_address[:2]
-        self.server_name = host
-        self.server_port = port
-
-
+# ============================================================
+# Server
+# ============================================================
 class Server:
-    def __init__(self, engine, on_quit=None, port=None):
-        self.engine, self.on_quit = engine, on_quit or (lambda: None)
+    def __init__(self, engine, port=0, on_quit=None):
+        self.engine = engine
+        self.on_quit_cb = on_quit or (lambda: None)
         self.token = secrets.token_urlsafe(24)
-        self.httpd, self.port, self.html = None, port, None
 
-    @property
-    def url(self):
-        return f"http://127.0.0.1:{self.port}/?t={self.token}"
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        self.httpd.daemon_threads = True
+        self.httpd.engine = engine
+        self.httpd.token = self.token
+        self.httpd.on_quit = self.on_quit_cb
+
+        self.port = self.httpd.server_address[1]
+        self.url = f"http://127.0.0.1:{self.port}/?t={self.token}"
+        self._thread = None
 
     def start(self):
-        handler = type("H", (_Handler,), {"app": self})
-        last_err = None
-        for port in ([self.port] if self.port is not None else [PREFERRED_PORT, 0]):
-            try:
-                self.httpd = SafeHTTPServer(("127.0.0.1", port), handler)
-                break
-            except Exception as e:
-                last_err = e
-                continue
-        if self.httpd is None:
-            raise OSError(f"مقدرتش أفتح بورت محلي: {last_err}")
-        self.port = self.httpd.server_address[1]
-        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self._thread = threading.Thread(
+            target=self.httpd.serve_forever,
+            daemon=True,
+            name="sg-server",
+        )
+        self._thread.start()
         return self
 
     def stop(self):
-        if self.httpd:
+        try:
             self.httpd.shutdown()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
             self.httpd.server_close()
-
-    def page(self):
-        if self.html is None:
-            self.html = find_page().read_bytes()
-        return self.html
-
-    def get_state(self, q, b):
-        if q.get("rev") == str(self.engine.rev):
-            return {"same": True, "rev": self.engine.rev}
-        st = self.engine.state()
-        st["autostart"] = autostart.is_enabled()
-        st["windows"] = sys.platform == "win32"
-        return st
-
-    def get_log(self, q, b):
-        try:
-            return {"text": log_path().read_bytes()[-12000:].decode("utf-8", "ignore")}
-        except OSError:
-            return {"text": "(السجل فاضي)"}
-
-    def post_scan(self, q, b):
-        return {"ok": self.engine.scan()}
-
-    def post_backup(self, q, b):
-        ids = b.get("ids")
-        if ids is not None and (not isinstance(ids, list) or not all(isinstance(i, str) for i in ids)):
-            raise ApiFail("ids غلط")
-        ok, msg = self.engine.start_backup(ids)
-        if not ok:
-            raise ApiFail(msg)
-        return {"ok": True, "message": msg}
-
-    def post_cancel(self, q, b):
-        self.engine.cancel.set()
-        return {"ok": True}
-
-    def post_restore_plan(self, q, b):
-        from .backup import BackupError
-        try:
-            return self.engine.plan_restore(_zip_path(b.get("path")), b.get("games"))
-        except BackupError as e:
-            raise ApiFail(str(e))
-
-    def post_restore_run(self, q, b):
-        from .backup import BackupError
-        games = b.get("games")
-        if not isinstance(games, list) or not games:
-            raise ApiFail("اختار لعبة واحدة على الأقل")
-        try:
-            ok, msg = self.engine.start_restore(_zip_path(b.get("path")), [str(g) for g in games], bool(b.get("allow_custom")))
-        except BackupError as e:
-            raise ApiFail(str(e))
-        if not ok:
-            raise ApiFail(msg)
-        return {"ok": True}
-
-    def post_verify(self, q, b):
-        from .backup import BackupError, verify
-        try:
-            return verify(_zip_path(b.get("path")))
-        except BackupError as e:
-            return {"ok": False, "error": str(e)}
-
-    def post_backup_delete(self, q, b):
-        if not self.engine.delete_backup(str(b.get("path") or "")):
-            raise ApiFail("مقدرتش أمسح النسخة دي")
-        return {"ok": True}
-
-    def post_open(self, q, b):
-        p = str(b.get("path") or "")
-        if not self.engine.allowed_open(p):
-            raise ApiFail("المكان ده مش مسموح أفتحه")
-        target = p if os.path.isdir(p) else os.path.dirname(p)
-        try:
-            if sys.platform == "win32":
-                os.startfile(target)  # noqa
-            elif sys.platform == "darwin":
-                subprocess.Popen(["open", target])
-            else:
-                subprocess.Popen(["xdg-open", target])
-        except OSError as e:
-            raise ApiFail(str(e))
-        return {"ok": True}
-
-    def post_pick(self, q, b):
-        kind = b.get("kind")
-        if kind not in ("folder", "file"):
-            raise ApiFail("نوع غلط")
-        return {"path": dialogs.pick(kind)}
-
-    def post_settings(self, q, b):
-        e = self.engine
-        if "dest" in b:
-            d = str(b["dest"] or "").strip().strip('"')
-            if d:
-                p = Path(d)
-                if not p.is_absolute():
-                    raise ApiFail("اكتب مسار كامل (زي D:\\Backups)")
-                try:
-                    p.mkdir(parents=True, exist_ok=True)
-                    probe = p / ".sg_write_test"
-                    probe.write_text("ok")
-                    probe.unlink()
-                except OSError as ex:
-                    raise ApiFail("مقدرتش أكتب في المكان ده: " + str(ex)[:80])
-            store.put("dest", d)
-        if "keep" in b:
-            store.put("keep", max(1, min(200, int(b["keep"]))))
-        if "level" in b:
-            store.put("level", max(1, min(9, int(b["level"]))))
-        if isinstance(b.get("auto"), dict):
-            store.put("auto", {"on": bool(b["auto"].get("on")), "hours": max(1, min(24 * 30, int(b["auto"].get("hours", 24))))})
-            e.auto_msg = ""
-        e.touch()
-        e.wake.set()
-        return {"ok": True}
-
-    def post_custom_add(self, q, b):
-        try:
-            gid = self.engine.add_custom(str(b.get("name") or ""), str(b.get("path") or "").strip().strip('"'))
-        except ValueError as ex:
-            raise ApiFail(str(ex))
-        return {"ok": True, "id": gid}
-
-    def post_custom_remove(self, q, b):
-        self.engine.remove_custom(str(b.get("id") or ""))
-        return {"ok": True}
-
-    def post_hide(self, q, b):
-        self.engine.set_hidden(str(b.get("id") or ""), bool(b.get("hidden", True)))
-        return {"ok": True}
-
-    def post_autostart(self, q, b):
-        ok = autostart.set_enabled(bool(b.get("on")))
-        store.put("asked_autostart", True)
-        self.engine.touch()
-        return {"ok": ok}
-
-    def post_quit(self, q, b):
-        threading.Thread(target=lambda: (time.sleep(0.3), self.on_quit()), daemon=True).start()
-        return {"ok": True}
-
-
-class _Handler(BaseHTTPRequestHandler):
-    app = None
-    protocol_version = "HTTP/1.1"
-
-    def log_message(self, *a):
-        pass
-
-    def _send(self, code, body, ctype="application/json; charset=utf-8"):
-        if not isinstance(body, bytes):
-            body = json.dumps(body, ensure_ascii=False).encode("utf-8")
-        self.send_response(code)
-        for k, v in (("Content-Type", ctype), ("Content-Length", str(len(body))), ("Cache-Control", "no-store"),
-                     ("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer"), ("Content-Security-Policy", CSP)):
-            self.send_header(k, v)
-        self.end_headers()
-        self.wfile.write(body)
-
-    def _route(self, method):
-        u = urlparse(self.path)
-        q = dict(parse_qsl(u.query))
-        if self.headers.get("Host", "") not in (f"127.0.0.1:{self.app.port}", f"localhost:{self.app.port}"):
-            return self._send(403, {"error": "forbidden"})
-        tok = self.headers.get("X-Token") or q.get("t") or ""
-        authed = secrets.compare_digest(tok, self.app.token)
-        try:
-            if method == "GET" and u.path == "/":
-                if not authed:
-                    return self._send(403, "افتح البرنامج من الأيقونة اللي جنب الساعة".encode("utf-8"), "text/plain; charset=utf-8")
-                return self._send(200, self.app.page(), "text/html; charset=utf-8")
-            if not u.path.startswith("/api/"):
-                return self._send(404, {"error": "not found"})
-            if not authed:
-                return self._send(401, {"error": "unauthorized"})
-            body = {}
-            if method == "POST":
-                n = int(self.headers.get("Content-Length") or 0)
-                if n > 65536:
-                    return self._send(413, {"error": "too large"})
-                raw = self.rfile.read(n) if n else b""
-                body = json.loads(raw.decode("utf-8")) if raw else {}
-                if not isinstance(body, dict):
-                    raise ApiFail("body لازم يبقى object")
-            fn = getattr(self.app, f"{method.lower()}_{u.path[5:].replace('/', '_')}", None)
-            if not fn:
-                return self._send(404, {"error": "not found"})
-            return self._send(200, fn(q, body))
-        except ApiFail as e:
-            return self._send(e.code, {"error": str(e)})
-        except (json.JSONDecodeError, ValueError, TypeError):
-            return self._send(400, {"error": "طلب غلط"})
-        except (BrokenPipeError, ConnectionResetError):
-            return None
-        except Exception as e:  # noqa
-            log.exception("api error %s", u.path)
-            return self._send(500, {"error": "خطأ داخلي: " + str(e)[:100]})
-
-    def do_GET(self):
-        self._route("GET")
-
-    def do_POST(self):
-        self._route("POST")
+        except Exception:  # noqa: BLE001
+            pass
