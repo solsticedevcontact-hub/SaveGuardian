@@ -3,6 +3,7 @@ import json
 import os
 import re
 import secrets
+import socket
 import socketserver
 import subprocess
 import sys
@@ -14,6 +15,12 @@ from urllib.parse import parse_qsl, urlparse
 
 from . import autostart, dialogs, store
 from .logs import log, path as log_path
+
+# ==========================================
+# الحل السحري لمشكلة جيت هاب (GitHub Actions)
+# منع بايثون من محاولة عمل DNS Lookup للـ localhost لأنه بيفشل في السيرفرات
+socket.getfqdn = lambda ip: ip
+# ==========================================
 
 PREFERRED_PORT = 47664
 CSP = ("default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
@@ -42,7 +49,6 @@ def _zip_path(v):
     return str(p)
 
 
-# تعديل جوهري: كلاس بيحمي السيرفر من مشكلة getfqdn اللي بتفشل في جيت هاب
 class SafeHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     def server_bind(self):
@@ -64,14 +70,16 @@ class Server:
 
     def start(self):
         handler = type("H", (_Handler,), {"app": self})
+        last_err = None
         for port in ([self.port] if self.port is not None else [PREFERRED_PORT, 0]):
             try:
                 self.httpd = SafeHTTPServer(("127.0.0.1", port), handler)
                 break
-            except OSError:
+            except Exception as e:
+                last_err = e
                 continue
         if self.httpd is None:
-            raise OSError("مقدرتش أفتح بورت محلي")
+            raise OSError(f"مقدرتش أفتح بورت محلي: {last_err}")
         self.port = self.httpd.server_address[1]
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
         return self
@@ -86,7 +94,6 @@ class Server:
             self.html = find_page().read_bytes()
         return self.html
 
-    # ---------------- GET ----------------
     def get_state(self, q, b):
         if q.get("rev") == str(self.engine.rev):
             return {"same": True, "rev": self.engine.rev}
@@ -101,7 +108,6 @@ class Server:
         except OSError:
             return {"text": "(السجل فاضي)"}
 
-    # ---------------- POST ----------------
     def post_scan(self, q, b):
         return {"ok": self.engine.scan()}
 
