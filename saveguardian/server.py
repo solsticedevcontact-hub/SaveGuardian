@@ -3,6 +3,7 @@ import json
 import os
 import re
 import secrets
+import socketserver
 import subprocess
 import sys
 import threading
@@ -22,10 +23,11 @@ CSP = ("default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; scr
 def find_page():
     roots = [Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)), Path(__file__).resolve().parent.parent]
     for root in roots:
-        for rel in ("docs/index.html", "saveguardian/web/index.html"):
+        # بندور على واجهة البرنامج في فولدر web الأول
+        for rel in ("web/index.html", "saveguardian/web/index.html", "docs/index.html"):
             if (root / rel).exists():
                 return root / rel
-    raise FileNotFoundError("مش لاقي index.html: لازم يبقى في docs/ جنب main.py")
+    raise FileNotFoundError("مش لاقي index.html: لازم يبقى في web/ جنب main.py")
 
 
 class ApiFail(Exception):
@@ -41,6 +43,16 @@ def _zip_path(v):
     return str(p)
 
 
+# كلاس جديد بيحمي السيرفر من مشكلة socket.getfqdn اللي بتفشل في جيت هاب
+class SafeHTTPServer(ThreadingHTTPServer):
+    daemon_threads = True
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name = host
+        self.server_port = port
+
+
 class Server:
     def __init__(self, engine, on_quit=None, port=None):
         self.engine, self.on_quit = engine, on_quit or (lambda: None)
@@ -53,10 +65,9 @@ class Server:
 
     def start(self):
         handler = type("H", (_Handler,), {"app": self})
-        ThreadingHTTPServer.daemon_threads = True
         for port in ([self.port] if self.port is not None else [PREFERRED_PORT, 0]):
             try:
-                self.httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
+                self.httpd = SafeHTTPServer(("127.0.0.1", port), handler)
                 break
             except OSError:
                 continue
