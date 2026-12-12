@@ -23,7 +23,6 @@ CSP = ("default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; scr
 def find_page():
     roots = [Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)), Path(__file__).resolve().parent.parent]
     for root in roots:
-        # بندور على واجهة البرنامج في فولدر web الأول
         for rel in ("web/index.html", "saveguardian/web/index.html", "docs/index.html"):
             if (root / rel).exists():
                 return root / rel
@@ -43,7 +42,7 @@ def _zip_path(v):
     return str(p)
 
 
-# كلاس جديد بيحمي السيرفر من مشكلة socket.getfqdn اللي بتفشل في جيت هاب
+# تعديل جوهري: كلاس بيحمي السيرفر من مشكلة getfqdn اللي بتفشل في جيت هاب
 class SafeHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     def server_bind(self):
