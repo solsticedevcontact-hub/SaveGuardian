@@ -3,232 +3,82 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Save Guardian | حامي التخزينات</title>
-<meta name="description" content="أداة ذكية بتحمي ملفات حفظ ألعابك (Saves) في ضغطة زرار. مفيش 100 ساعة لعب هيضيعوا تاني.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&display=swap" rel="stylesheet">
+<title>Save Guardian — احمي تقدّمك في ألعابك</title>
+<meta name="description" content="أداة مجانية مفتوحة المصدر بتحمي ملفات حفظ ألعابك على ويندوز وترجّعها بعد الفرمتة أو على جهاز جديد.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🛡️%3C/text%3E%3C/svg%3E">
 <style>
-    :root {
-        --bg: #06060d;
-        --card: rgba(255, 255, 255, 0.03);
-        --border: rgba(255, 255, 255, 0.08);
-        --text: #eceefb;
-        --muted: #8d90b0;
-        --primary: #7c5cff; /* الموف */
-        --secondary: #22e6a8; /* الأخضر */
-        --cyan: #35e0ff; /* السماوي */
-        --danger: #ff5c78;
-        --grad: linear-gradient(135deg, #7c5cff, #35e0ff);
-        --grad-green: linear-gradient(135deg, #22e6a8, #35e0ff);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-        background-color: var(--bg);
-        color: var(--text);
-        font-family: 'Cairo', sans-serif;
-        line-height: 1.6;
-        overflow-x: hidden;
-        background-image: 
-            radial-gradient(circle at 85% 10%, rgba(124, 92, 255, 0.15) 0%, transparent 40%),
-            radial-gradient(circle at 10% 80%, rgba(34, 230, 168, 0.1) 0%, transparent 40%);
-        background-attachment: fixed;
-    }
-    a { color: inherit; text-decoration: none; }
-    
-    /* Navbar */
-    nav {
-        display: flex; justify-content: space-between; align-items: center;
-        padding: 20px 5%; position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-        background: rgba(6, 6, 13, 0.7); backdrop-filter: blur(16px);
-        border-bottom: 1px solid var(--border);
-    }
-    nav .logo { font-size: 24px; font-weight: 900; display: flex; align-items: center; gap: 10px; }
-    nav .logo span { color: var(--primary); }
-    
-    /* Hero */
-    .hero {
-        text-align: center; padding: 180px 20px 100px;
-        display: flex; flex-direction: column; align-items: center;
-    }
-    .badge-top {
-        background: rgba(124, 92, 255, 0.1); border: 1px solid rgba(124, 92, 255, 0.3);
-        color: var(--cyan); padding: 8px 20px; border-radius: 20px; font-size: 15px; font-weight: 800; margin-bottom: 24px;
-        display: inline-flex; align-items: center; gap: 8px;
-    }
-    .hero h1 { font-size: clamp(40px, 7vw, 80px); font-weight: 900; line-height: 1.2; margin-bottom: 24px; }
-    .hero h1 span { 
-        background: var(--grad-green); 
-        -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-        text-shadow: 0 0 40px rgba(34, 230, 168, 0.3);
-    }
-    .hero p { font-size: 20px; color: var(--muted); max-width: 700px; margin-bottom: 48px; }
-    
-    .btn-group { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
-    .btn {
-        display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-        padding: 18px 42px; border-radius: 16px; font-size: 18px; font-weight: 800;
-        transition: all 0.3s ease; cursor: pointer; border: none; font-family: inherit;
-    }
-    .btn-primary {
-        background: var(--grad); color: #fff;
-        box-shadow: 0 10px 30px rgba(124, 92, 255, 0.3);
-    }
-    .btn-primary:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 15px 40px rgba(124, 92, 255, 0.5); }
-    .btn-discord { background: rgba(88, 101, 242, 0.1); border: 1px solid rgba(88, 101, 242, 0.4); color: #fff; }
-    .btn-discord:hover { background: #5865f2; transform: translateY(-4px); }
-
-    /* Features */
-    .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
-    .section-title { text-align: center; font-size: clamp(32px, 5vw, 48px); font-weight: 900; margin: 100px 0 20px; }
-    .section-sub { text-align: center; color: var(--muted); font-size: 18px; margin-bottom: 60px; max-width: 600px; margin-inline: auto; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
-
-    .card {
-        background: var(--card); border: 1px solid var(--border); border-radius: 24px;
-        padding: 40px; backdrop-filter: blur(20px); transition: all 0.4s ease;
-    }
-    .card:hover { transform: translateY(-8px); border-color: rgba(124, 92, 255, 0.4); box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
-    .card-icon { font-size: 40px; margin-bottom: 24px; display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 20px; }
-    .card h3 { font-size: 24px; margin-bottom: 12px; font-weight: 800; color: #fff; }
-    .card p { color: var(--muted); font-size: 16px; line-height: 1.7; }
-
-    /* Screenshots */
-    .shot { width: 100%; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 20px 40px rgba(0,0,0,0.5); margin-bottom: 30px; }
-
-    /* FAQ */
-    .faq-wrap { max-width: 800px; margin: 0 auto; }
-    details {
-        background: var(--card); border: 1px solid var(--border); border-radius: 20px;
-        padding: 24px; margin-bottom: 16px; cursor: pointer; transition: 0.3s;
-    }
-    details:hover { border-color: rgba(255,255,255,0.2); }
-    summary { font-weight: 800; font-size: 20px; list-style: none; display: flex; justify-content: space-between; align-items: center; }
-    summary::after { content: '+'; font-size: 28px; color: var(--primary); transition: transform 0.3s; }
-    details[open] summary::after { content: '-'; transform: rotate(180deg); }
-    details p { color: var(--muted); margin-top: 20px; font-size: 16px; border-top: 1px solid var(--border); padding-top: 20px; }
-
-    /* Footer */
-    footer { text-align: center; padding: 80px 20px 40px; color: var(--muted); border-top: 1px solid var(--border); margin-top: 120px; }
-    footer a { color: var(--primary); font-weight: bold; }
+:root{--bg:#06060d;--card:#11111f;--card2:#171728;--line:#25253d;--text:#eceefb;--muted:#9a9dbd;--v:#7c5cff;--c:#35e0ff;--g:#22e6a8;--grad:linear-gradient(135deg,#7c5cff,#35e0ff)}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(900px 520px at 85% -5%,rgba(124,92,255,.25),transparent 60%),radial-gradient(800px 500px at 5% 40%,rgba(53,224,255,.10),transparent 60%),var(--bg);color:var(--text);font-family:"Segoe UI","Noto Sans Arabic",Tahoma,system-ui,sans-serif;line-height:1.7}
+a{color:var(--c)}.wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+nav{display:flex;align-items:center;gap:12px;padding:18px 0}nav b{font-size:18px}nav .sp{flex:1}
+nav svg{width:34px;height:34px}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:13px 26px;border-radius:14px;font-weight:800;font-size:17px;text-decoration:none;color:#fff;background:var(--grad);box-shadow:0 12px 34px -10px rgba(124,92,255,.8);transition:.15s}
+.btn:hover{transform:translateY(-2px)}.btn.alt{background:var(--card2);box-shadow:none;border:1px solid var(--line);color:var(--text);font-weight:600}
+.hero{text-align:center;padding:50px 0 30px}.hero h1{font-size:clamp(30px,5vw,50px);line-height:1.25;margin-bottom:14px}
+.hero h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);font-size:18px;max-width:640px;margin:0 auto 26px}.hero .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.hero small{display:block;margin-top:14px;color:var(--muted)}
+.shot{margin:40px auto 10px;max-width:960px;border-radius:20px;border:1px solid var(--line);overflow:hidden;box-shadow:0 30px 70px -30px rgba(124,92,255,.6)}.shot img{width:100%;display:block}
+h2{font-size:28px;text-align:center;margin:54px 0 24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}.card i{font-style:normal;font-size:30px;display:block;margin-bottom:6px}.card h3{font-size:17px;margin-bottom:4px}.card p{color:var(--muted);font-size:14.5px}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.steps .card{position:relative;padding-top:34px}.steps .card::before{counter-increment:s;content:counter(s);position:absolute;top:-14px;inset-inline-start:18px;width:34px;height:34px;border-radius:50%;background:var(--grad);display:grid;place-items:center;font-weight:800}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}.two img{width:100%;border-radius:16px;border:1px solid var(--line)}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px}summary{cursor:pointer;font-weight:700}details p{color:var(--muted);margin-top:8px}
+.cta{text-align:center;margin:56px 0 30px;padding:38px 20px;border-radius:24px;background:linear-gradient(135deg,rgba(124,92,255,.2),rgba(53,224,255,.08));border:1px solid var(--line)}
+footer{color:var(--muted);text-align:center;padding:30px 0 50px;font-size:14px}
 </style>
 </head>
 <body>
+<div class="wrap">
+  <nav>
+    <svg viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7c5cff"/><stop offset="1" stop-color="#35e0ff"/></linearGradient></defs><path d="M32 4 54 12v18c0 14-9.500 24-22 30C19.500 54 10 44 10 30V12z" fill="url(#g)"/><path d="M32 11 47 17v13c0 10.500-6.500 18-15 22.500C23.500 48 17 40.500 17 30V17z" fill="#0f1022"/><path d="m24 31 6 6.500L41 24" fill="none" stroke="#22e6a8" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <b>Save Guardian</b><span class="sp"></span>
+    <a href="https://github.com/solsticedevcontact-hub/SaveGuardian" target="_blank" rel="noopener">GitHub</a>
+  </nav>
 
-    <nav>
-        <div class="logo">🛡️ <span>Save Guardian</span></div>
-        <a href="https://discord.gg/G2mC7qGNpk" class="btn btn-discord" style="padding: 10px 24px; font-size: 15px; border-radius: 12px;">سيرفر الديسكورد 💬</a>
-    </nav>
+  <section class="hero">
+    <h1>100 ساعة لعب <span>مش هتضيع تاني</span></h1>
+    <p>Save Guardian بيدوّر على ملفات حفظ ألعابك لوحده، يضغطها في ملف واحد على فلاشة أو هارد خارجي، ويرجّعها بضغطة بعد الفرمتة أو على جهاز جديد.</p>
+    <div class="row">
+      <a class="btn" href="https://github.com/solsticedevcontact-hub/SaveGuardian/releases/latest/download/SaveGuardian.exe">⬇️ تحميل لويندوز (.exe)</a>
+      <a class="btn alt" href="https://github.com/solsticedevcontact-hub/SaveGuardian/releases" target="_blank" rel="noopener">كل الإصدارات</a>
+    </div>
+    <small>مجاني · مفتوح المصدر · ملف واحد بدون تسطيب · ويندوز 10 / 11</small>
+    <div class="shot"><img src="preview_home.png" alt="الواجهة الرئيسية لـ Save Guardian"></div>
+  </section>
 
-    <header class="hero">
-        <div class="badge-top">
-            🚀 الإصدار v1.0.0 متاح الآن
-        </div>
-        <h1>مش هتخسر شغل <span>100 ساعة</span> تاني!</h1>
-        <p>أداة ذكية بتدور على ملفات حفظ ألعابك (Saves) أوتوماتيك، بتضغطها في ملف واحد آمن، وبترجعها بضغطة زرار لو الجهاز باظ أو عملت فورمات.</p>
-        
-        <div class="btn-group">
-            <a id="dl" class="btn btn-primary" href="#">⬇️ حمل الأداة الآن (Windows)</a>
-            <a class="btn btn-discord" href="https://discord.gg/G2mC7qGNpk" target="_blank">اسأل في الديسكورد</a>
-        </div>
-        <div style="margin-top: 20px; font-size: 14px; color: var(--muted);" id="meta">🛡️ مجاني ومفتوح المصدر · 💻 Windows 10 / 11</div>
-    </header>
+  <h2>إزاي بيشتغل؟</h2>
+  <div class="steps">
+    <div class="card"><h3>1. افتحه</h3><p>بيكتشف ألعابك لوحده (GTA V وElden Ring وSkyrim وWitcher 3 وغيرهم + Steam Cloud). لعبة مش ظاهرة؟ ضيفها يدوي.</p></div>
+    <div class="card"><h3>2. اضغط "احمي ألعابي"</h3><p>بيعمل ملف ZIP واحد في المكان اللي تختاره، ويتأكد إنه سليم.</p></div>
+    <div class="card"><h3>3. وقت الكارثة: "استرجع"</h3><p>اختار الملف وهو يرجّع كل حفظ لمكانه، حتى على جهاز باسم مستخدم مختلف.</p></div>
+  </div>
 
-    <main class="container">
-        
-        <h2 class="section-title">ليه تستخدم Save Guardian؟</h2>
-        <p class="section-sub">الحماية مش رفاهية، دي ضرورة لأي جيمر بيهتم بوقته.</p>
-        
-        <div class="grid">
-            <div class="card">
-                <div class="card-icon">🔍</div>
-                <h3>اكتشاف ذكي</h3>
-                <p>الأداة بتدور لوحدها على ملفات الحفظ في أكتر من 35 لعبة شهيرة، بالإضافة إلى ألعاب Steam. ولو لعبتك مش موجودة، تقدر تضيفها يدوي.</p>
-            </div>
-            <div class="card">
-                <div class="card-icon">🛡️</div>
-                <h3>نسخة أمان قبل الاسترجاع</h3>
-                <p>قبل ما الأداة تسترجع أي ملف، بتاخد نسخة أمان من الملفات الموجودة حالياً. يعني مفيش خطر إنك تخسر حاجة.</p>
-            </div>
-            <div class="card">
-                <div class="card-icon">💻</div>
-                <h3>ينفع على أي جهاز</h3>
-                <p>بتحفظ مسارات التخزين بطريقة ذكية (Tokens) عشان لو غيرت الجهاز أو اسم المستخدم، الأداة تعرف ترجع الملفات لمكانها الصح.</p>
-            </div>
-            <div class="card">
-                <div class="card-icon">⏱️</div>
-                <h3>نسخ تلقائي مجدول</h3>
-                <p>تقدر تظبطها تنسخ لوحدها كل يوم أو كل أسبوع، عشان وانت مشغول أو نايم، ملفاتك تبقى محمية.</p>
-            </div>
-            <div class="card">
-                <div class="card-icon">🛡️</div>
-                <h3>حماية من الملفات الخبيثة</h3>
-                <p>الأداة بتمنع أي ملفات غريبة (Zip-Slip) إنها تخترق جهازك، وبتحمي مجلدات النظام من أي تعديل.</p>
-            </div>
-            <div class="card">
-                <div class="card-icon">🔒</div>
-                <h3>كل حاجة على جهازك</h3>
-                <p>مفيش رفع لأي سيرفر خارجي. الأداة بتشتغل محلياً 100%، وكل بياناتك محفوظة عندك.</p>
-            </div>
-        </div>
+  <h2>ليه تثق فيه؟</h2>
+  <div class="grid">
+    <div class="card"><i>♻️</i><h3>استرجاع آمن</h3><p>قبل ما يستبدل أي ملف، بيحتفظ بنسخة من الموجود حالياً. وبيمنع الملفات الخبيثة من الكتابة برّه فولدر الحفظ.</p></div>
+    <div class="card"><i>🔍</i><h3>تحقق من النسخة</h3><p>فحص سلامة الـ ZIP بعد الكتابة، وزرار "تحقق" لأي نسخة قديمة.</p></div>
+    <div class="card"><i>🟡</i><h3>بيعرف إيه اتغيّر</h3><p>كل لعبة: محمية / اتغيّرت بعد آخر نسخة / عمرها ما اتنسخت.</p></div>
+    <div class="card"><i>⏱️</i><h3>نسخ تلقائي</h3><p>بينسخ بس لما يكون فيه تغيير ولما الفلاشة تكون موصّلة.</p></div>
+    <div class="card"><i>🔒</i><h3>كله على جهازك</h3><p>مفيش حساب ولا رفع لأي سيرفر. الكود مفتوح تقدر تراجعه.</p></div>
+    <div class="card"><i>🪶</i><h3>خفيف</h3><p>لما تقفل النافذة مبيفضلش غير أيقونة صغيرة جنب الساعة.</p></div>
+  </div>
 
-        <h2 class="section-title" style="margin-top: 120px;">لقطات من الأداة</h2>
-        <p class="section-sub">واجهة شيك جداً بتديك إحساس بالأمان.</p>
-        
-        <!-- ضع هنا الصور اللي إنت عملتها سكرين شوت -->
-        <img src="preview_home.png" alt="Save Guardian Dashboard" class="shot">
-        <img src="preview_games.png" alt="Games List" class="shot">
-        <img src="preview_restore.png" alt="Restore Modal" class="shot">
+  <h2>لقطات</h2>
+  <div class="two"><img src="preview_games.png" alt="صفحة الألعاب" loading="lazy"><img src="preview_restore.png" alt="شاشة الاسترجاع" loading="lazy"></div>
 
-        <h2 class="section-title" style="margin-top: 100px;">أسئلة بتتكرر</h2>
-        <div class="faq-wrap">
-            <details>
-                <summary>البرنامج ده بياخد بياناتي أو بيبعت حاجة للنت؟</summary>
-                <p>إطلاقاً. البرنامج بيشتغل أوفلاين تماماً. كل ملفاتك بتتحفظ على جهازك أو الفلاشة بتاعتك. مفيش أي اتصال بأي سيرفر خارجي.</p>
-            </details>
-            <details>
-                <summary>إيه اللي يحصل لو نسيت أعمل نسخة احتياطية؟</summary>
-                <p>لو مسحت لعبة أو حصل مشكلة، ومفيش عندك نسخة، للأسف التقدم بيروح. عشان كده بننصحك تظبط "النسخ التلقائي" في الإعدادات عشان تريح دماغك.</p>
-            </details>
-            <details>
-                <summary>هل بيشتغل على ألعاب الأونلاين؟</summary>
-                <p>الألعاب الأونلاين اللي بتحفظ على سيرفرات اللعبة (زي فالورانت) مش ليها ملفات محلية، فالبرنامج مش هيقدر يحميها. البرنامج مخصوص للألعاب اللي بتحفظ على جهازك.</p>
-            </details>
-        </div>
+  <h2>أسئلة شائعة</h2>
+  <details><summary>ويندوز بيقولي "Windows protected your PC"؟</summary><p>ده لأن الملف مش موقّع رقمياً (التوقيع بيتكلف فلوس). اضغط <b>More info</b> ثم <b>Run anyway</b>. ممكن كمان مضاد الفيروسات يشتبه في أي برنامج معمول بـ PyInstaller. الكود كامل على GitHub تقدر تراجعه أو تبنيه بنفسك.</p></details>
+  <details><summary>لعبتي مش ظاهرة؟</summary><p>مسارات الألعاب المعروفة جوه البرنامج من معرفتنا وممكن تختلف حسب إصدار اللعبة. استخدم "اكتشاف ذكي" في صفحة ألعابي أو "إضافة لعبة يدوي" واختار فولدر التخزينات.</p></details>
+  <details><summary>الألعاب الأونلاين؟</summary><p>اللي بتحفظ تقدّمها على سيرفرات اللعبة بس مالهاش ملفات محلية تتنسخ.</p></details>
+  <details><summary>أحط النسخ فين؟</summary><p>الأفضل فلاشة أو هارد خارجي أو فولدر OneDrive/Google Drive. نسخة على نفس هارد الألعاب مش حماية كاملة، والبرنامج بيحذّرك.</p></details>
 
-    </main>
-
-    <footer>
-        <p>صُنع بكل حب للجيمرز العرب 🇪🇬 | Save Guardian &copy; 2026</p>
-        <p style="margin-top: 12px; font-size: 14px;">مفتوح المصدر تحت رخصة <a href="#">MIT</a> | <a href="https://discord.gg/G2mC7qGNpk">انضم لسيرفر الديسكورد</a></p>
-    </footer>
-
-    <script>
-        (function() {
-            var h = location.hostname;
-            var owner = "solsticedevcontact-hub"; // غير ده لو سميت الحساب تاني
-            var repo = "SaveGuardian";
-            
-            if (/\.github\.io$/.test(h)) {
-                owner = h.split(".")[0];
-                repo = location.pathname.split("/")[1] || repo;
-            }
-            
-            var base = "https://github.com/" + owner + "/" + repo;
-            var dl = document.getElementById("dl");
-            dl.href = base + "/releases/latest/download/SaveGuardian.exe";
-            
-            fetch("https://api.github.com/repos/" + owner + "/" + repo + "/releases/latest")
-                .then(function(r) { return r.ok ? r.json() : null; })
-                .then(function(j) {
-                    if (!j) return;
-                    var a = (j.assets || []).find(function(x) { return x.name === "SaveGuardian.exe"; });
-                    var meta = document.getElementById("meta");
-                    if(a) {
-                        meta.innerHTML = '<span>🛡️ مجاني ومفتوح المصدر 100%</span> <span>•</span> <span>📦 حجم الملف: ' + (a.size / 1048576).toFixed(0) + ' MB</span>';
-                    }
-                }).catch(function() {});
-        })();
-    </script>
+  <div class="cta"><h2 style="margin:0 0 14px">جاهز تحمي ألعابك؟</h2>
+    <a class="btn" href="https://github.com/solsticedevcontact-hub/SaveGuardian/releases/latest/download/SaveGuardian.exe">⬇️ تحميل Save Guardian</a></div>
+  <footer>Save Guardian · ترخيص MIT · <a href="https://github.com/solsticedevcontact-hub/SaveGuardian" target="_blank" rel="noopener">الكود المصدري</a></footer>
+</div>
 </body>
 </html>

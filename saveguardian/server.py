@@ -20,12 +20,14 @@ CSP = ("default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; scr
 
 
 def find_page():
+    """بيدوّر على واجهة البرنامج (web/index.html جنب main.py). بيتأكد إنها الواجهة مش صفحة التحميل اللي في docs/."""
     roots = [Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)), Path(__file__).resolve().parent.parent]
     for root in roots:
-        for rel in ("docs/index.html", "saveguardian/web/index.html"):
-            if (root / rel).exists():
-                return root / rel
-    raise FileNotFoundError("مش لاقي index.html: لازم يبقى في docs/ جنب main.py")
+        for rel in ("web/index.html", "saveguardian/web/index.html", "docs/index.html"):
+            f = root / rel
+            if f.exists() and b'id="view"' in f.read_bytes():
+                return f
+    raise FileNotFoundError("مش لاقي واجهة البرنامج: لازم يبقى web/index.html جنب main.py")
 
 
 class ApiFail(Exception):

@@ -21,7 +21,7 @@ jobs:
       - name: Test
         run: python -m unittest discover -s tests
       - name: Build exe
-        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name SaveGuardian --icon assets/icon.ico --add-data "assets/icon.ico;assets" --add-data "docs;docs" --collect-submodules pystray main.py
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name SaveGuardian --icon assets/icon.ico --add-data "assets/icon.ico;assets" --add-data "web;web" --collect-submodules pystray main.py
       - uses: actions/upload-artifact@v4
         with:
           name: SaveGuardian
