@@ -1,6 +1,7 @@
 import http.client
 import json
 import os
+import socket
 import sys
 import tempfile
 import time
@@ -14,6 +15,15 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from saveguardian import backup, paths as P, store  # noqa: E402
 from saveguardian.engine import Engine  # noqa: E402
 from saveguardian.server import Server  # noqa: E402
+
+
+def sockets_ok():
+    """بعض runners (زي GitHub Windows أحياناً) بترمي WinError 10106 عند فتح أي socket: نتخطّى اختبارات السيرفر وقتها."""
+    try:
+        socket.socket(socket.AF_INET, socket.SOCK_STREAM).close()
+        return True
+    except OSError:
+        return False
 
 
 def wait(eng, timeout=10):
@@ -132,6 +142,7 @@ class TestEngine(Base):
         self.assertTrue(self.eng.delete_backup(z))
 
 
+@unittest.skipUnless(sockets_ok(), "sockets غير متاحة على الجهاز ده")
 class TestServer(Base):
     def setUp(self):
         super().setUp()
